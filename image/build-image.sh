@@ -399,7 +399,7 @@ import json, sys, zipfile, os
 
 build_dir, zip_name, esp_bytes, boot_bytes, root_bytes, esp_volume_id = sys.argv[1:7]
 
-os_list = {
+entry = {
     "name": "NixOS 26.05 GNOME (" + zip_name.split("-gnome-")[1].removesuffix(".zip") + ")",
     "default_os_name": "NixOS",
     "boot_object": "m1n1.bin",
@@ -425,7 +425,7 @@ os_list = {
     "supported_boards": ["j773g"],
 }
 with open(os.path.join(build_dir, "os_list-nixos.json"), "w") as handle:
-    json.dump(os_list, handle, indent=2)
+    json.dump({"os_list": [entry]}, handle, indent=2)
     handle.write("\n")
 
 members = []
@@ -519,7 +519,10 @@ PYEOF
 
 python3 - "$BUILD_DIR/os_list-nixos.json" <<'PYEOF'
 import json, sys
-entry = json.load(open(sys.argv[1]))
+document = json.load(open(sys.argv[1]))
+assert set(document) == {"os_list"}
+assert len(document["os_list"]) == 1
+entry = document["os_list"][0]
 assert entry["supported_boards"] == ["j773g"]
 assert entry["supported_fw"] == ["26.6.2"]
 sizes = {p["name"]: p["size"] for p in entry["partitions"]}
