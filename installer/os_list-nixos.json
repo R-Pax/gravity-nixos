@@ -1,0 +1,40 @@
+{
+  "name": "NixOS 26.05 GNOME (20261218T175904Z)",
+  "default_os_name": "NixOS",
+  "boot_object": "m1n1.bin",
+  "next_object": "m1n1/boot.bin",
+  "package": "nixos-26.05-gnome-20261218T175904Z.zip",
+  "icon": "gravity.icns",
+  "supported_fw": [
+    "26.6.2"
+  ],
+  "extras": [],
+  "partitions": [
+    {
+      "name": "EFI",
+      "type": "EFI",
+      "size": "524288000B",
+      "format": "fat",
+      "volume_id": "0x1f5c5309",
+      "copy_firmware": true,
+      "copy_installer_data": true,
+      "source": "esp"
+    },
+    {
+      "name": "Boot",
+      "type": "Linux",
+      "size": "1073741824B",
+      "image": "boot.img"
+    },
+    {
+      "name": "Root",
+      "type": "Linux",
+      "size": "13515096064B",
+      "expand": true,
+      "image": "root.img"
+    }
+  ],
+  "supported_boards": [
+    "j773g"
+  ]
+}

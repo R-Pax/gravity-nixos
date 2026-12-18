@@ -1,0 +1,3 @@
+# The boot object must survive a checkout byte-identical, the installer
+# verifies it against the sidecar.
+boot/m1n1.bin binary
