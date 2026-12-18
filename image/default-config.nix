@@ -73,7 +73,10 @@ in
     ];
   };
 
+  # Mount /home in the initrd so user activation cannot create the home in
+  # the root subvolume and then hide it under a later mount.
   fileSystems."/home" = {
+    neededForBoot = true;
     device = "/dev/disk/by-uuid/${uuids.rootUuid}";
     fsType = "btrfs";
     options = [
@@ -112,6 +115,8 @@ in
   users.mutableUsers = true;
   users.users.${firstBootUser} = {
     isNormalUser = true;
+    home = "/home/${firstBootUser}";
+    createHome = true;
     description = "User";
     extraGroups = [
       "wheel"
@@ -122,6 +127,12 @@ in
     ];
     initialHashedPassword = "";
   };
+
+  # The separate home subvolume starts empty. Create the generic account's
+  # home through tmpfiles so it does not depend on the user activation backend.
+  systemd.tmpfiles.rules = [
+    "d /home/${firstBootUser} 0700 ${firstBootUser} users - -"
+  ];
 
   # Expire the default account exactly once, on the first boot.
   systemd.services.gravity-first-boot = {

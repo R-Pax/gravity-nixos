@@ -223,7 +223,9 @@ mkfs.btrfs -f -L ${ROOT_LABEL} -U ${ROOT_UUID} /dev/vda
 mount /dev/vda /mnt/target
 btrfs subvolume create /mnt/target/nixos
 btrfs subvolume create /mnt/target/home
-mkdir -p /mnt/target/nixos/nix/store /mnt/target/nixos/nix/var /mnt/target/nixos/etc/nixos /mnt/target/nixos/boot /mnt/target/nixos/root /mnt/target/nixos/var
+# Keep the /home mount point in the root subvolume for the separate home
+# subvolume that is mounted in the initrd before user activation.
+mkdir -p /mnt/target/nixos/nix/store /mnt/target/nixos/nix/var /mnt/target/nixos/etc/nixos /mnt/target/nixos/boot /mnt/target/nixos/root /mnt/target/nixos/var /mnt/target/nixos/home
 echo "VMSTEP: subvolumes created"
 
 count=0
