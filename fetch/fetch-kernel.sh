@@ -19,7 +19,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO_DIR="$(dirname -- "$SCRIPT_DIR")"
 ASSETS_DIR="$REPO_DIR/assets"
 MODULE_FILE="$REPO_DIR/gravity.nix"
-BOARD_DTB="apple/t8132-j773g.dtb"   # j773g is the only supported board for now
+BOARD_DTB="apple/t8132-j773g.dtb"
 FIRMWARE_CPIO="/boot/efi/vendorfw/firmware.cpio"
 WORK_DIR="$(mktemp -d /tmp/gravity-nixos-kernel.XXXXXX)"
 
@@ -215,6 +215,10 @@ fi
 [[ -s "$KERNEL_DIR/modules.order" ]] || die "modules.order generation failed"
 
 log "Replacing the kernel assets in $ASSETS_DIR (firmware kept as-is)"
+# Surface silent module-set changes before discarding the previous tree: an
+# upstream rebuild that loses modules (the 544 build stopped shipping
+# centauri.ko.xz) must not pass quietly.
+find "$ASSETS_DIR/modules" -name '*.ko*' 2>/dev/null | sort > "$WORK_DIR/modules-before.txt" || true
 # Discard only the generated kernel assets from earlier runs, the vendor
 # firmware is kept.
 rm -rf "$ASSETS_DIR/modules" "$ASSETS_DIR/dtb"
@@ -227,6 +231,18 @@ cp -a "$KERNEL_DIR/." "$ASSETS_DIR/modules/"
 # Source/build are host-side symlinks, not runtime kernel modules.
 rm -rf "$ASSETS_DIR/modules/build" "$ASSETS_DIR/modules/source"
 [[ -s "$ASSETS_DIR/modules/modules.dep" ]] || die "module index missing in assets"
+
+# Warn when the fresh module set lost modules the previous assets carried.
+# A config change legitimately drops modules, but silence would hide an
+# upstream regression until a driver fails to load on the rebuilt system.
+find "$ASSETS_DIR/modules" -name '*.ko*' 2>/dev/null | sort > "$WORK_DIR/modules-after.txt"
+if [[ -s "$WORK_DIR/modules-before.txt" ]]; then
+    LOST_MODULES="$(comm -23 "$WORK_DIR/modules-before.txt" "$WORK_DIR/modules-after.txt")"
+    if [[ -n "$LOST_MODULES" ]]; then
+        warn "The fresh module set no longer ships modules present in the previous assets:"
+        printf '%s\n' "$LOST_MODULES" | sed 's/^/  /' >&2
+    fi
+fi
 
 # Patch the kernel release in gravity.nix so the module matches the assets.
 log "Patching gravity.nix to kernel $LATEST_NVR"
